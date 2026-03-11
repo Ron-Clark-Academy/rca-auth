@@ -1,0 +1,24 @@
+name: Test Suite and Rubocop
+
+on: [push]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    name: Test Suite and Rubocop
+    strategy:
+      matrix:
+        ruby:
+          - '3.4.4'
+
+    steps:
+    - uses: actions/checkout@v4
+    - name: Set up Ruby
+      uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: ${{ matrix.ruby }}
+        bundler-cache: true
+    - name: Test Suite
+      run: bundle exec rspec
+    - name: Rubocop
+      run: bundle exec rake rubocop
