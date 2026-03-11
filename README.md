@@ -3,6 +3,26 @@
 
 A Ruby gem for JWT-based authentication with support for access/refresh token pairs, token blacklisting via Redis, and configurable token creation for password resets, passwordless logins, and more.
 
+## Table of Contents
+
+- [Installation](#installation)
+- [Setup and Configuration](#setup-and-configuration)
+- [Usage](#usage)
+  - [Create access and refresh tokens](#create-access-and-refresh-tokens)
+  - [Blacklist a token](#blacklist-a-token)
+  - [Check if a token is blacklisted](#check-if-a-token-is-blacklisted)
+  - [Create various other tokens](#create-various-other-tokens)
+  - [Refresh tokens](#refresh-tokens)
+  - [Verify a token](#verify-a-token)
+  - [Custom token actions](#custom-token-actions)
+- [Integration Example](#integration-example)
+  - [Login](#login)
+  - [Logout](#logout)
+  - [Token Refresh](#token-refresh)
+  - [Authenticating Requests](#authenticating-requests)
+- [Future improvements](#future-improvements)
+- [Development](#development)
+
 ## Installation
 
 Add this line to your application's Gemfile:
@@ -42,7 +62,7 @@ This gem relies on Redis. You'll need to provide a copy of a redis instance from
 RcaAuth.redis = your redis instance
 ```
 
-In a Rails app, all configuration fields are validated automatically on boot. If any are missing, the app will raise `RcaAuth::ConfigurationError` with a list of the missing fields.
+In a Rails app, all configuration fields are validated automatically on boot via a Railtie. If any are missing, the app will raise `RcaAuth::ConfigurationError` with a list of the missing fields. You can also call `RcaAuth.validate_configuration!` manually in non-Rails environments.
 
 ## Usage
 #### Create access and refresh tokens
@@ -128,6 +148,30 @@ Possible errors:
 - `JWT::ExpiredSignature` — token has expired (and no leeway/skip was provided)
 - `RcaAuth::TokenAlreadyUsedError` — token was already blacklisted
 - `RcaAuth::InvalidTokenActionError` — token action does not match the expected action
+
+#### Custom token actions
+
+Use `SecurityTokenCreator` and `TokenConfirmer` directly to create and validate tokens for actions not included in the gem.
+
+```ruby
+# Create a custom token
+token = RcaAuth::SecurityTokenCreator.call(
+  action: "email_confirmation",
+  claims: { user_id: 123, email: "user@example.com" },
+  expires_at: 3.days.from_now,
+)
+
+# Validate the custom token
+claims = RcaAuth::TokenConfirmer.call(
+  action: "email_confirmation",
+  token:,
+)
+
+claims[:user_id] # => 123
+claims[:email]   # => "user@example.com"
+```
+
+The `action` string can be anything — it acts as a namespace to prevent tokens created for one purpose from being used for another. `TokenConfirmer` will raise `RcaAuth::InvalidTokenActionError` if the action in the token doesn't match the expected action.
 
 ## Integration Example
 
