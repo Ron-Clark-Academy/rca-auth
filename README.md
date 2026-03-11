@@ -29,8 +29,6 @@ Create a file in `config/initializers` called `rca_auth.rb` and add the followin
 
 ```ruby
 RcaAuth.access_token_ttl_minutes = 5
-RcaAuth.email_confirmation_ttl_days = 5
-RcaAuth.invite_ttl_days = 5
 RcaAuth.jwt_signing_algorithm = "<your hashing algorithm>"
 RcaAuth.jwt_secret = "<your secret key>"
 RcaAuth.password_reset_ttl_days = 2
@@ -43,6 +41,8 @@ This gem relies on Redis. You'll need to provide a copy of a redis instance from
 ```ruby
 RcaAuth.redis = your redis instance
 ```
+
+In a Rails app, all configuration fields are validated automatically on boot. If any are missing, the app will raise `RcaAuth::ConfigurationError` with a list of the missing fields.
 
 ## Usage
 #### Create access and refresh tokens

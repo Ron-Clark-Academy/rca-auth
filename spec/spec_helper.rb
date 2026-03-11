@@ -28,10 +28,9 @@ RSpec.configure do |config|
   end
 
   config.before do
+    RcaAuth.redis = MockRedis.new
     RcaAuth.redis.flushdb
     RcaAuth.access_token_ttl_minutes = 10
-    RcaAuth.email_confirmation_ttl_days = 2
-    RcaAuth.invite_ttl_days = 7
     RcaAuth.password_reset_ttl_days = 2
     RcaAuth.passwordless_login_ttl_minutes = 30
     RcaAuth.refresh_token_ttl_days = 7
