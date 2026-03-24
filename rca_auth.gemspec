@@ -33,9 +33,9 @@ Gem::Specification.new do |spec|
 
   # Uncomment to register a new dependency of your gem
   # spec.add_dependency "example-gem", "~> 1.0"
-  spec.add_dependency 'activesupport', '~> 7.2'
+  spec.add_dependency 'activesupport', '>= 7.2'
   spec.add_dependency 'jwt'
-  spec.add_dependency 'railties', '~> 7.2'
+  spec.add_dependency 'railties', '>= 7.2'
   spec.add_dependency 'rake', '~> 13.0'
   spec.add_dependency 'redis'
 
