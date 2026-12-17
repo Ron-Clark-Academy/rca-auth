@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-16
+
+- `TokenConfirmer.call` accepts `skip_blacklist_check:` (default `false`). Unlike `skip_blacklist` (which skips only the blacklist write), this skips the blacklist read entirely, so a consumed token decodes instead of raising `TokenAlreadyUsedError`. This lets a host validate a refresh request's tokens (signature, action, expiry, session) without rejecting an already-consumed pair up front, leaving the consume/replay/revoke decision to `Refresher` — which is what makes `0.2.0`'s idempotent-refresh replay actually reachable behind host-side token prechecks.
+
 ## [0.2.0] - 2026-12-16
 
 - Idempotent refresh: `Refresher.call` accepts an optional `idempotency_key:`. On a successful rotate it records the issued pair's claims (keyed by the key, bound to the consumed refresh token's fingerprint); a reuse that presents the same key and token replays that pair instead of raising `TokenAlreadyUsedError`, so a lost-response retry recovers rather than failing

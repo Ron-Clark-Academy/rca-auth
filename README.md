@@ -173,7 +173,8 @@ claims = RcaAuth::TokenConfirmer.call(
 The `TokenConfirmer` verifies the token is not blacklisted, decodes it, validates the action matches, blacklists it, and returns the claims.
 
 Options:
-- `skip_blacklist: true` — skip blacklisting the token after confirmation
+- `skip_blacklist: true` — skip blacklisting the token after confirmation (the blacklist is still *checked*, so a consumed token still raises)
+- `skip_blacklist_check: true` — skip the blacklist *check*, so an already-consumed token decodes instead of raising `TokenAlreadyUsedError`. Use this when a caller must inspect a token the refresher is about to consume (see [Idempotent refresh](#idempotent-refresh)) and the consume/replay/revoke decision belongs to `Refresher`, not the precheck
 - `skip_expiration_check: true` — allow expired tokens to be decoded (adds a 365-day leeway)
 - `expiration_leeway: 60` — allow a specific leeway window (in seconds) for clock skew tolerance
 

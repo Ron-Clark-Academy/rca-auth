@@ -7,6 +7,7 @@ class RcaAuth::TokenConfirmer < RcaAuth::Service
     action:,
     expiration_leeway: nil,
     skip_blacklist: false,
+    skip_blacklist_check: false,
     skip_expiration_check: false,
     token:
   )
@@ -14,6 +15,7 @@ class RcaAuth::TokenConfirmer < RcaAuth::Service
       action:,
       expiration_leeway:,
       skip_blacklist:,
+      skip_blacklist_check:,
       skip_expiration_check:,
       token:
     ).call
@@ -35,6 +37,7 @@ class RcaAuth::TokenConfirmer < RcaAuth::Service
     :claims,
     :expiration_leeway,
     :skip_blacklist,
+    :skip_blacklist_check,
     :skip_expiration_check,
     :token
 
@@ -53,6 +56,8 @@ class RcaAuth::TokenConfirmer < RcaAuth::Service
   end
 
   def ensure_token_not_blacklisted
+    return if skip_blacklist_check
+
     raise RcaAuth::TokenAlreadyUsedError.new("action=#{action}") if RcaAuth::TokenBlacklist.contains?(token:)
   end
 
@@ -69,11 +74,12 @@ class RcaAuth::TokenConfirmer < RcaAuth::Service
     raise RcaAuth::InvalidTokenActionError
   end
 
-  def initialize(action:, expiration_leeway:, skip_blacklist:, skip_expiration_check:, token:)
+  def initialize(action:, expiration_leeway:, skip_blacklist:, skip_blacklist_check:, skip_expiration_check:, token:)
     super()
     self.action = action
     self.expiration_leeway = expiration_leeway
     self.skip_blacklist = skip_blacklist
+    self.skip_blacklist_check = skip_blacklist_check
     self.skip_expiration_check = skip_expiration_check
     self.token = token
   end
