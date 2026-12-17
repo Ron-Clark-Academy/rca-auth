@@ -40,4 +40,131 @@ RSpec.describe RcaAuth::Refresher do
       expect(RcaAuth::Authorizer).to_not have_received(:call)
     end
   end
+
+  context "When refresh grace is enabled and an idempotency key is supplied" do
+    let(:idempotency_key) { "idem-#{rand(10_000)}" }
+    let(:refreshed_tokens) do
+      RcaAuth::Refresher.call(idempotency_key:, user_info:, **old_tokens)
+    end
+
+    before do
+      RcaAuth.refresh_grace_enabled = true
+      allow(RcaAuth::RefreshGraceReplayer).to receive(:call)
+      allow(RcaAuth::RefreshGraceWriter).to receive(:call)
+    end
+
+    it "Returns the minted tokens and writes a grace record" do
+      expect(refreshed_tokens).to match(new_tokens)
+
+      expect(RcaAuth::RefreshGraceWriter).to have_received(:call).with(
+        consumed_refresh_token: old_tokens.fetch(:refresh_token),
+        idempotency_key:,
+        tokens: new_tokens,
+      )
+    end
+
+    context "But recording the grace record fails" do
+      it "Still returns the minted tokens and logs when the writer raises" do
+        allow(RcaAuth::RefreshGraceWriter).to receive(:call).and_raise(StandardError)
+        expect(RcaAuth.logger).to receive(:warn)
+
+        expect(refreshed_tokens).to match(new_tokens)
+      end
+
+      it "Still returns the minted tokens and logs when the grace flag lookup raises" do
+        allow(RcaAuth).to receive(:refresh_grace_enabled?).and_raise(StandardError)
+        expect(RcaAuth.logger).to receive(:warn)
+
+        expect(refreshed_tokens).to match(new_tokens)
+      end
+    end
+
+    context "But the refresh token was already used" do
+      before do
+        allow(RcaAuth::TokenConfirmer).to receive(:call)
+          .and_raise(RcaAuth::TokenAlreadyUsedError)
+      end
+
+      context "And a matching grace record exists" do
+        before { allow(RcaAuth::RefreshGraceReplayer).to receive(:call).and_return(new_tokens) }
+
+        it "Returns the replayed token pair without re-raising or minting a new pair" do
+          expect(refreshed_tokens).to match(new_tokens)
+
+          expect(RcaAuth::RefreshGraceReplayer).to have_received(:call).with(
+            idempotency_key:,
+            presented_refresh_token: old_tokens.fetch(:refresh_token),
+          )
+          expect(RcaAuth::Authorizer).to_not have_received(:call)
+        end
+      end
+
+      context "And no matching grace record exists" do
+        before { allow(RcaAuth::RefreshGraceReplayer).to receive(:call).and_return(nil) }
+
+        it "Re-raises the error" do
+          expect { refreshed_tokens }.to raise_error(RcaAuth::TokenAlreadyUsedError)
+        end
+      end
+    end
+  end
+
+  context "When refresh grace is disabled" do
+    let(:idempotency_key) { "idem-#{rand(10_000)}" }
+    let(:refreshed_tokens) do
+      RcaAuth::Refresher.call(idempotency_key:, user_info:, **old_tokens)
+    end
+
+    before do
+      RcaAuth.refresh_grace_enabled = false
+      allow(RcaAuth::RefreshGraceReplayer).to receive(:call)
+      allow(RcaAuth::RefreshGraceWriter).to receive(:call)
+      allow(RcaAuth::TokenConfirmer).to receive(:call)
+        .and_raise(RcaAuth::TokenAlreadyUsedError)
+    end
+
+    it "Re-raises on reuse and never touches the grace record" do
+      expect { refreshed_tokens }.to raise_error(RcaAuth::TokenAlreadyUsedError)
+      expect(RcaAuth::RefreshGraceReplayer).to_not have_received(:call)
+      expect(RcaAuth::RefreshGraceWriter).to_not have_received(:call)
+    end
+  end
+
+  context "When the signing algorithm is not HMAC" do
+    let(:idempotency_key) { "idem-#{rand(10_000)}" }
+    let(:refreshed_tokens) do
+      RcaAuth::Refresher.call(idempotency_key:, user_info:, **old_tokens)
+    end
+
+    before do
+      RcaAuth.refresh_grace_enabled = true
+      RcaAuth.jwt_signing_algorithm = "ES256"
+      allow(RcaAuth::RefreshGraceReplayer).to receive(:call)
+      allow(RcaAuth::RefreshGraceWriter).to receive(:call)
+      allow(RcaAuth::TokenConfirmer).to receive(:call)
+        .and_raise(RcaAuth::TokenAlreadyUsedError)
+    end
+
+    it "Re-raises on reuse and never touches the grace record" do
+      expect { refreshed_tokens }.to raise_error(RcaAuth::TokenAlreadyUsedError)
+      expect(RcaAuth::RefreshGraceReplayer).to_not have_received(:call)
+      expect(RcaAuth::RefreshGraceWriter).to_not have_received(:call)
+    end
+  end
+
+  context "When no idempotency key is supplied" do
+    before do
+      RcaAuth.refresh_grace_enabled = true
+      allow(RcaAuth::RefreshGraceReplayer).to receive(:call)
+      allow(RcaAuth::RefreshGraceWriter).to receive(:call)
+      allow(RcaAuth::TokenConfirmer).to receive(:call)
+        .and_raise(RcaAuth::TokenAlreadyUsedError)
+    end
+
+    it "Re-raises on reuse and never touches the grace record" do
+      expect { refreshed_tokens }.to raise_error(RcaAuth::TokenAlreadyUsedError)
+      expect(RcaAuth::RefreshGraceReplayer).to_not have_received(:call)
+      expect(RcaAuth::RefreshGraceWriter).to_not have_received(:call)
+    end
+  end
 end

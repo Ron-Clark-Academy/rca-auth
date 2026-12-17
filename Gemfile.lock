@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    rca_auth (0.0.1)
+    rca_auth (0.2.0)
       activesupport (>= 7.2)
       jwt
       railties (>= 7.2)
@@ -195,4 +195,4 @@ DEPENDENCIES
   timecop
 
 BUNDLED WITH
-   2.4.21
+   2.6.9

@@ -33,6 +33,8 @@ RSpec.configure do |config|
     RcaAuth.access_token_ttl_minutes = 10
     RcaAuth.password_reset_ttl_days = 2
     RcaAuth.passwordless_login_ttl_minutes = 30
+    RcaAuth.refresh_grace_enabled = nil
+    RcaAuth.refresh_grace_ttl_seconds = nil
     RcaAuth.refresh_token_ttl_days = 7
     RcaAuth.jwt_signing_algorithm = "HS512"
     RcaAuth.jwt_secret = "omg the secret"

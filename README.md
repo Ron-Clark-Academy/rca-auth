@@ -13,6 +13,7 @@ A Ruby gem for JWT-based authentication with support for access/refresh token pa
   - [Check if a token is blacklisted](#check-if-a-token-is-blacklisted)
   - [Create various other tokens](#create-various-other-tokens)
   - [Refresh tokens](#refresh-tokens)
+  - [Idempotent refresh](#idempotent-refresh)
   - [Verify a token](#verify-a-token)
   - [Custom token actions](#custom-token-actions)
 - [Integration Example](#integration-example)
@@ -63,6 +64,21 @@ RcaAuth.redis = your redis instance
 ```
 
 In a Rails app, all configuration fields are validated automatically on boot via a Railtie. If any are missing, the app will raise `RcaAuth::ConfigurationError` with a list of the missing fields. You can also call `RcaAuth.validate_configuration!` manually in non-Rails environments.
+
+### Optional: idempotent refresh
+
+[Idempotent refresh](#idempotent-refresh) is disabled by default. To enable it:
+
+```ruby
+RcaAuth.refresh_grace_enabled = true              # default: false
+RcaAuth.refresh_grace_ttl_seconds = 4 * 60 * 60   # grace record lifetime (optional; defaults to 4 hours)
+```
+
+Both are optional and are not part of the validated configuration. You can also flip the feature at runtime without a deploy by setting the Redis key `rca_auth:refresh_grace_enabled` to `"1"` (on) or `"0"` (off); when the key is unset, `RcaAuth.refresh_grace_enabled?` falls back to the `refresh_grace_enabled` config value.
+
+Grace requires an HMAC signing algorithm (`HS256` / `HS384` / `HS512`). Replay re-signs stored claims, which reproduces the exact, revocable token string only with a deterministic (HMAC) signature; under a non-HMAC algorithm the feature stays off even when enabled.
+
+Grace writes are best-effort: a Redis failure while recording or looking up a grace record never blocks a successful refresh from returning its pair. Set `RcaAuth.logger` (e.g. `RcaAuth.logger = Rails.logger`) to capture those warnings; it defaults to a null logger.
 
 ## Usage
 #### Create access and refresh tokens
@@ -127,6 +143,23 @@ The Refresher will:
 1. Verify the access token was issued by our system (signature check) and is not blacklisted, then blacklist it. Expiration is skipped since the access token is expected to be expired.
 2. Verify the refresh token is valid, not expired, and not blacklisted, then blacklist it.
 3. Issue a new access/refresh token pair via `Authorizer`.
+
+#### Idempotent refresh
+
+Because rotation blacklists the old pair, a refresh that is processed server-side but whose response never reaches the client (dropped connection, suspended tab) leaves the client holding a now-consumed pair; re-presenting it raises `TokenAlreadyUsedError`. Pass an `idempotency_key:` — a value the client generates and reuses on retry — to make the refresh safely retryable:
+
+```ruby
+new_tokens = RcaAuth::Refresher.call(
+  access_token:,
+  idempotency_key: client_supplied_key,
+  refresh_token:,
+  user_info:,
+)
+```
+
+When the feature is enabled (see [Setup and Configuration](#setup-and-configuration)), a successful rotate records the issued pair — its claims only, re-signed on replay, so no signed token is stored at rest — keyed by `idempotency_key` and bound to the consumed refresh token's fingerprint, for `refresh_grace_ttl_seconds`. A later call presenting the same key **and** the same (now-consumed) refresh token gets that pair replayed instead of raising. A reuse with no key, a different key, or a different token still raises `TokenAlreadyUsedError`.
+
+With the feature disabled, or when no `idempotency_key` is supplied, the refresh flow is unchanged.
 
 #### Verify a token
 
