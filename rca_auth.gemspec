@@ -11,7 +11,7 @@ Gem::Specification.new do |spec|
   spec.summary = 'JWT-based authentication framework for Ruby applications.'
   spec.description = ''
   spec.homepage = 'https://github.com/Ron-Clark-Academy/rca-auth'
-  spec.required_ruby_version = '>= 3.4.4'
+  spec.required_ruby_version = '>= 3.4.13'
 
   spec.metadata['allowed_push_host'] = "TODO: Set to your gem server 'https://example.com'"
 
