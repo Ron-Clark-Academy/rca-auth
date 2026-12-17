@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    rca_auth (0.2.0)
+    rca_auth (0.2.1)
       activesupport (>= 7.2)
       jwt
       railties (>= 7.2)
