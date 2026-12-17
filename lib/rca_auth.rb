@@ -7,6 +7,7 @@ require "active_support/core_ext/hash/indifferent_access"
 require "active_support/core_ext/numeric/time"
 require "digest"
 require 'jwt'
+require "logger"
 require "bundler/setup"
 
 module RcaAuth
@@ -30,6 +31,11 @@ module RcaAuth
       :refresh_grace_enabled,
       :refresh_grace_ttl_seconds,
       :refresh_token_ttl_days
+    attr_writer :logger
+  end
+
+  def self.logger
+    @logger ||= Logger.new(File::NULL)
   end
 
   def self.access_token_expiration

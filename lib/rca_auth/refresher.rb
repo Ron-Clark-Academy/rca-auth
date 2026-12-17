@@ -48,7 +48,8 @@ class RcaAuth::Refresher < RcaAuth::Service
       idempotency_key:,
       presented_refresh_token: refresh_token,
     )
-  rescue StandardError
+  rescue StandardError => e
+    RcaAuth.logger.warn("rca_auth: refresh grace replay failed: #{e.class}: #{e.message}")
     nil
   end
 
@@ -63,7 +64,8 @@ class RcaAuth::Refresher < RcaAuth::Service
       idempotency_key:,
       tokens:,
     )
-  rescue StandardError
+  rescue StandardError => e
+    RcaAuth.logger.warn("rca_auth: refresh grace record write failed: #{e.class}: #{e.message}")
     nil
   end
 

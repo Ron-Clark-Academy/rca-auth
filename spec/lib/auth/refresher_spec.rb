@@ -64,14 +64,16 @@ RSpec.describe RcaAuth::Refresher do
     end
 
     context "But recording the grace record fails" do
-      it "Still returns the minted tokens when the writer raises" do
+      it "Still returns the minted tokens and logs when the writer raises" do
         allow(RcaAuth::RefreshGraceWriter).to receive(:call).and_raise(StandardError)
+        expect(RcaAuth.logger).to receive(:warn)
 
         expect(refreshed_tokens).to match(new_tokens)
       end
 
-      it "Still returns the minted tokens when the grace flag lookup raises" do
+      it "Still returns the minted tokens and logs when the grace flag lookup raises" do
         allow(RcaAuth).to receive(:refresh_grace_enabled?).and_raise(StandardError)
+        expect(RcaAuth.logger).to receive(:warn)
 
         expect(refreshed_tokens).to match(new_tokens)
       end

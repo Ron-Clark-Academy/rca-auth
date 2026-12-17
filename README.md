@@ -78,6 +78,8 @@ Both are optional and are not part of the validated configuration. You can also 
 
 Grace requires an HMAC signing algorithm (`HS256` / `HS384` / `HS512`). Replay re-signs stored claims, which reproduces the exact, revocable token string only with a deterministic (HMAC) signature; under a non-HMAC algorithm the feature stays off even when enabled.
 
+Grace writes are best-effort: a Redis failure while recording or looking up a grace record never blocks a successful refresh from returning its pair. Set `RcaAuth.logger` (e.g. `RcaAuth.logger = Rails.logger`) to capture those warnings; it defaults to a null logger.
+
 ## Usage
 #### Create access and refresh tokens
 
