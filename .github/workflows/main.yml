@@ -4,12 +4,12 @@ on: [push]
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     name: Test Suite and Rubocop
     strategy:
       matrix:
         ruby:
-          - '3.4.4'
+          - '3.4.13'
 
     steps:
     - uses: actions/checkout@v4
