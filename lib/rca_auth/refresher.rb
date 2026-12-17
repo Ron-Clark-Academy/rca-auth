@@ -38,7 +38,7 @@ class RcaAuth::Refresher < RcaAuth::Service
   end
 
   def grace_active?
-    idempotency_key.present? && RcaAuth.refresh_grace_enabled?
+    idempotency_key.present? && RcaAuth.hmac_signing? && RcaAuth.refresh_grace_enabled?
   end
 
   def replay_tokens
@@ -48,8 +48,13 @@ class RcaAuth::Refresher < RcaAuth::Service
       idempotency_key:,
       presented_refresh_token: refresh_token,
     )
+  rescue StandardError
+    nil
   end
 
+  # Best-effort: a successful rotate must still return its minted pair even if
+  # recording the grace record fails, otherwise a Redis blip would strand the
+  # user on a consumed token.
   def write_grace_record(tokens)
     return unless grace_active?
 
@@ -58,6 +63,8 @@ class RcaAuth::Refresher < RcaAuth::Service
       idempotency_key:,
       tokens:,
     )
+  rescue StandardError
+    nil
   end
 
   def initialize(access_token:, idempotency_key:, refresh_token:, user_info:)

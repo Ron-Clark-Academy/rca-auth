@@ -38,7 +38,7 @@ RSpec.describe RcaAuth::RefreshGraceReplayer do
     end
   end
 
-  context "When the presented refresh token does not match the stored fingerprint" do
+  context "When the presented refresh token differs from the one recorded" do
     let(:presented_refresh_token) { "a-different-refresh-token" }
 
     it "Returns nil" do

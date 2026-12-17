@@ -67,14 +67,16 @@ In a Rails app, all configuration fields are validated automatically on boot via
 
 ### Optional: idempotent refresh
 
-To enable [idempotent refresh](#idempotent-refresh), set:
+[Idempotent refresh](#idempotent-refresh) is disabled by default. To enable it:
 
 ```ruby
-RcaAuth.refresh_grace_enabled = false         # deploy-time default
+RcaAuth.refresh_grace_enabled = true              # default: false
 RcaAuth.refresh_grace_ttl_seconds = 4 * 60 * 60   # grace record lifetime (optional; defaults to 4 hours)
 ```
 
-Both are optional and are not part of the validated configuration. Flip the feature on or off at runtime without a deploy by setting the Redis key `rca_auth:refresh_grace_enabled` to `"1"` or `"0"`; when the key is unset, `RcaAuth.refresh_grace_enabled?` falls back to the `refresh_grace_enabled` config value.
+Both are optional and are not part of the validated configuration. You can also flip the feature at runtime without a deploy by setting the Redis key `rca_auth:refresh_grace_enabled` to `"1"` (on) or `"0"` (off); when the key is unset, `RcaAuth.refresh_grace_enabled?` falls back to the `refresh_grace_enabled` config value.
+
+Grace requires an HMAC signing algorithm (`HS256` / `HS384` / `HS512`). Replay re-signs stored claims, which reproduces the exact, revocable token string only with a deterministic (HMAC) signature; under a non-HMAC algorithm the feature stays off even when enabled.
 
 ## Usage
 #### Create access and refresh tokens

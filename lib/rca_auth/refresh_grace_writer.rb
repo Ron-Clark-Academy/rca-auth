@@ -7,9 +7,10 @@ class RcaAuth::RefreshGraceWriter < RcaAuth::Service
 
   def call
     RcaAuth.redis.set(
-      RcaAuth.refresh_grace_key_for(idempotency_key),
+      RcaAuth.refresh_grace_key_for(idempotency_key, consumed_refresh_token),
       record.to_json,
-      ex: RcaAuth.refresh_grace_ttl
+      ex: RcaAuth.refresh_grace_ttl,
+      nx: true
     )
   end
 
@@ -29,7 +30,6 @@ class RcaAuth::RefreshGraceWriter < RcaAuth::Service
   def record
     {
       "access_payload" => decode(tokens[:access_token]),
-      "consumed_refresh_fp" => RcaAuth.token_fingerprint(consumed_refresh_token),
       "refresh_payload" => decode(tokens[:refresh_token]),
     }
   end

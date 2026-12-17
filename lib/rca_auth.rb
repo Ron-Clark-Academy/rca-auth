@@ -40,6 +40,13 @@ module RcaAuth
     "TOKEN_BLACKLIST-#{token}"
   end
 
+  # Refresh grace only replays when re-signing a stored payload reproduces the
+  # exact token string, so rotation can still revoke it. HMAC signatures are
+  # deterministic; ECDSA/RSA-PSS are not, so grace stays off for them.
+  def self.hmac_signing?
+    jwt_signing_algorithm.to_s.start_with?("HS")
+  end
+
   def self.password_reset_expiration
     password_reset_ttl_days.days.from_now
   end
@@ -56,8 +63,8 @@ module RcaAuth
     !!refresh_grace_enabled
   end
 
-  def self.refresh_grace_key_for(idempotency_key)
-    "REFRESH_GRACE-#{idempotency_key}"
+  def self.refresh_grace_key_for(idempotency_key, refresh_token)
+    "REFRESH_GRACE-#{idempotency_key}-#{token_fingerprint(refresh_token)}"
   end
 
   def self.refresh_grace_ttl

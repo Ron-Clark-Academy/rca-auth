@@ -7,7 +7,6 @@ class RcaAuth::RefreshGraceReplayer < RcaAuth::Service
 
   def call
     return nil if raw.nil?
-    return nil if record["consumed_refresh_fp"] != presented_refresh_fp
 
     {
       access_token: RcaAuth::JwtEncoder.call(payload: record["access_payload"]),
@@ -19,12 +18,10 @@ class RcaAuth::RefreshGraceReplayer < RcaAuth::Service
 
   attr_accessor :idempotency_key, :presented_refresh_token
 
-  def presented_refresh_fp
-    RcaAuth.token_fingerprint(presented_refresh_token)
-  end
-
   def raw
-    @raw ||= RcaAuth.redis.get(RcaAuth.refresh_grace_key_for(idempotency_key))
+    @raw ||= RcaAuth.redis.get(
+      RcaAuth.refresh_grace_key_for(idempotency_key, presented_refresh_token)
+    )
   end
 
   def record
