@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-16
+
+- Idempotent refresh: `Refresher.call` accepts an optional `idempotency_key:`. On a successful rotate it records the issued pair's claims (keyed by the key, bound to the consumed refresh token's fingerprint); a reuse that presents the same key and token replays that pair instead of raising `TokenAlreadyUsedError`, so a lost-response retry recovers rather than failing
+- Replay stores token claims only (re-signed on replay), never a signed token string, so no usable credential is kept at rest
+- Gated by `RcaAuth.refresh_grace_enabled?` (the `rca_auth:refresh_grace_enabled` Redis override, falling back to the `refresh_grace_enabled` config); off by default, so with it disabled or no key supplied the refresh flow is unchanged
+- Configurable grace record lifetime via `refresh_grace_ttl_seconds` (defaults to 4 hours)
+- New collaborators `RefreshGraceWriter` and `RefreshGraceReplayer`
+
 ## [0.1.0] - 2026-03-11
 
 - JWT-based authentication with access and refresh token provisioning via `Authorizer`
