@@ -64,6 +64,17 @@ RSpec.describe RcaAuth::TokenConfirmer do
     end
   end
 
+  context "When the token is blacklisted but the blacklist check is skipped" do
+    before do
+      allow(RcaAuth::TokenBlacklist).to receive(:contains?).with(token:).and_return(true)
+      other_params.merge!(skip_blacklist_check: true)
+    end
+
+    it "Decodes the token instead of raising" do
+      expect(returned_claims).to match(claims.merge(action:))
+    end
+  end
+
   context "When expiration_leeway is provided" do
     let(:expiration_leeway) { 1.day }
     before { other_params.merge!(expiration_leeway:) }
